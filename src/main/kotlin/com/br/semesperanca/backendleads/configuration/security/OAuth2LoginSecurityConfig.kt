@@ -66,7 +66,7 @@ class OAuth2LoginSecurityConfig(
                     .requestMatchers(HttpMethod.PATCH, "/change-password")
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/real-estate-agencies/**")
-                    .hasAnyRole("FULL_ADMIN", "ADMIN")
+                    .hasAnyRole("FULL_ADMIN", "ADMIN", "REAL_ESTATE_AGENT")
                     .requestMatchers(HttpMethod.GET, "/branch-offices/**")
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/real-estate-agents/**")

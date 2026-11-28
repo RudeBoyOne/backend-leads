@@ -11,6 +11,7 @@ import com.br.semesperanca.backendleads.configuration.exception.EmailAlreadyExis
 import com.br.semesperanca.backendleads.domain.model.Role
 import com.br.semesperanca.backendleads.domain.model.user.RealEstateAgent
 import com.br.semesperanca.backendleads.domain.model.user.User
+import com.br.semesperanca.backendleads.domain.repository.BranchOfficeRepository
 import com.br.semesperanca.backendleads.domain.repository.RealEstateAgencyRepository
 import com.br.semesperanca.backendleads.domain.repository.RoleRepository
 import com.br.semesperanca.backendleads.domain.repository.user.RealEstateAgentRepository
@@ -20,6 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Service
@@ -30,6 +32,7 @@ class AuthService(
     private val jwtService: JwtService,
     private val userRepository: UserRepository,
     private val realEstateAgencyRepository: RealEstateAgencyRepository,
+    private val branchOfficeRepository: BranchOfficeRepository,
     private val authenticationManager: AuthenticationManager,
 ) {
     fun login(request: LoginRequest): LoginResponse {
@@ -59,6 +62,13 @@ class AuthService(
                 .findByEmail(SYSTEM_AGENCY_EMAIL)
                 .orElseThrow { IllegalStateException("Agência do sistema não encontrada") }
 
+        val defaultBranch =
+            branchOfficeRepository
+                .findByRealEstateAgencyId(systemAgency.id!!)
+                .filter { it.active }
+                .minByOrNull { it.createdAt ?: LocalDateTime.MAX }
+                ?: throw IllegalStateException("Filial padrão da agência Sistema não encontrada")
+
         val agent =
             RealEstateAgent(
                 creci =
@@ -75,6 +85,7 @@ class AuthService(
                 this.role = role
                 isActive = true
                 realEstateAgencyId = systemAgency.id
+                branchOffice = defaultBranch
             }
 
         val saved = repository.save(agent)

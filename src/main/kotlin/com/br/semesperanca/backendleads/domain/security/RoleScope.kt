@@ -47,6 +47,8 @@ class RoleScope(
             Specification { root, parent, cb ->
                 if (principal.isBranchOwner) {
                     cb.equal(root.get<Any>("branchOwner").get<Any>("id"), principal.id)
+                } else if (principal.isAgent) {
+                    root.get<UUID>("id").`in`(branchesOfPrincipalAgency(parent, cb))
                 } else {
                     root.get<UUID>("id").`in`(ownOffice(parent, cb))
                 }
@@ -151,6 +153,8 @@ class RoleScope(
             Specification { root, parent, cb ->
                 if (principal.isBranchOwner) {
                     root.get<Any>("branchOffice").get<UUID>("id").`in`(ownedOffices(parent, cb))
+                } else if (principal.isAgent) {
+                    root.get<Any>("branchOffice").get<UUID>("id").`in`(branchesOfPrincipalAgency(parent, cb))
                 } else {
                     root.get<Any>("branchOffice").get<UUID>("id").`in`(ownOffice(parent, cb))
                 }
@@ -186,6 +190,20 @@ class RoleScope(
             val user: Root<User> = from(User::class.java)
             select(user.get<UUID>("realEstateAgencyId"))
                 .where(cb.equal(user.get<UUID>("id"), principal.id))
+        }
+
+    private fun branchesOfPrincipalAgency(
+        parent: AbstractQuery<*>,
+        cb: CriteriaBuilder,
+    ): Subquery<UUID> =
+        parent.subquery(UUID::class.javaObjectType).apply {
+            val office: Root<BranchOffice> = from(BranchOffice::class.java)
+            val user: Root<User> = from(User::class.java)
+            select(office.get<UUID>("id"))
+                .where(
+                    cb.equal(office.get<Any>("realEstateAgency").get<UUID>("id"), user.get<UUID>("realEstateAgencyId")),
+                    cb.equal(user.get<UUID>("id"), principal.id),
+                )
         }
 
     private fun myAgents(
