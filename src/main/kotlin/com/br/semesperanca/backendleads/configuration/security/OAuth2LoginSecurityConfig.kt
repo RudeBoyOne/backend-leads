@@ -95,6 +95,8 @@ class OAuth2LoginSecurityConfig(
                     .hasAnyRole("FULL_ADMIN", "ADMIN", "MANAGER")
                     .requestMatchers(HttpMethod.PUT, "/leads/{id}")
                     .hasAnyRole("FULL_ADMIN", "ADMIN", "MANAGER", "REAL_ESTATE_AGENT")
+                    .requestMatchers(HttpMethod.DELETE, "/leads/**")
+                    .hasAnyRole("FULL_ADMIN", "REAL_ESTATE_AGENT")
                     .requestMatchers(HttpMethod.DELETE, "/**")
                     .hasRole("FULL_ADMIN")
                     .anyRequest()

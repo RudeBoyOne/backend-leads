@@ -11,6 +11,7 @@ import com.br.semesperanca.backendleads.domain.model.Lead
 import com.br.semesperanca.backendleads.domain.repository.LeadRepository
 import com.br.semesperanca.backendleads.domain.repository.RealEstateAgencyRepository
 import com.br.semesperanca.backendleads.domain.repository.user.RealEstateAgentRepository
+import com.br.semesperanca.backendleads.domain.security.PrincipalResolver
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
@@ -30,15 +31,23 @@ class LeadService(
     private val realEstateAgencyRepository: RealEstateAgencyRepository,
     private val leadMapper: LeadMapper,
 ) {
-    @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
+    @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER') or hasRole('REAL_ESTATE_AGENT')")
     @Transactional
     fun create(request: CreateLeadRequest): LeadDTO {
+        val principal = PrincipalResolver.currentOrNull()
+        val isAgent = principal?.isAgent == true
+        val agentId = principal?.takeIf { it.isAgent }?.id ?: request.realEstateAgentId
         val agent =
-            request.realEstateAgentId?.let { agentId ->
-                realEstateAgentRepository.findById(agentId).orElseThrow { NotFoundException("Corretor não encontrado") }
+            agentId?.let { id ->
+                realEstateAgentRepository.findById(id).orElseThrow { NotFoundException("Corretor não encontrado") }
             }
-        val agencyId = request.realEstateAgencyId ?: agent?.realEstateAgencyId
-            ?: throw IllegalArgumentException("Imobiliária não encontrada")
+        val agencyId =
+            if (isAgent) {
+                agent?.realEstateAgencyId ?: throw IllegalArgumentException("Imobiliária não encontrada")
+            } else {
+                request.realEstateAgencyId ?: agent?.realEstateAgencyId
+                    ?: throw IllegalArgumentException("Imobiliária não encontrada")
+            }
         val agency =
             realEstateAgencyRepository
                 .findById(agencyId)
@@ -103,7 +112,7 @@ class LeadService(
         )
     }
 
-    @PreAuthorize("hasRole('FULL_ADMIN')")
+    @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('REAL_ESTATE_AGENT')")
     @Transactional
     fun delete(id: UUID) {
         val lead =
