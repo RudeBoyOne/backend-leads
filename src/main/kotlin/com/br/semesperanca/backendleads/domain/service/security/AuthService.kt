@@ -51,19 +51,33 @@ class AuthService(
 
         val role =
             roleRepository
-                .findByName("USER")
-                .orElseThrow { IllegalStateException("Role USER não encontrada") }
+                .findByName("REAL_ESTATE_AGENT")
+                .orElseThrow { IllegalStateException("Role REAL_ESTATE_AGENT não encontrada") }
 
-        val user =
-            User(
-                realEstateAgencyId = request.realEstateAgencyId,
-                role = role,
-                name = request.name,
-                email = request.email,
-                isActive = true,
-            ).apply { setPassword(passwordEncoder.encode(request.password)) }
+        val systemAgency =
+            realEstateAgencyRepository
+                .findByEmail(SYSTEM_AGENCY_EMAIL)
+                .orElseThrow { IllegalStateException("Agência do sistema não encontrada") }
 
-        val saved = userRepository.save(user)
+        val agent =
+            RealEstateAgent(
+                creci =
+                    "CADASTRO-" +
+                        UUID
+                            .randomUUID()
+                            .toString()
+                            .substring(0, 8)
+                            .uppercase(),
+            ).apply {
+                name = request.name
+                email = request.email
+                setPassword(passwordEncoder.encode(request.password))
+                this.role = role
+                isActive = true
+                realEstateAgencyId = systemAgency.id
+            }
+
+        val saved = repository.save(agent)
         return LoginResponse(jwtService.generateToken(saved.id!!, saved.email, saved.role?.name))
     }
 

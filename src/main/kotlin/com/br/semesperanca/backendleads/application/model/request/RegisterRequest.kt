@@ -2,9 +2,7 @@ package com.br.semesperanca.backendleads.application.model.request
 
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import java.util.UUID
 
 data class RegisterRequest(
     @field:NotBlank(message = "Nome é obrigatório")
@@ -16,6 +14,4 @@ data class RegisterRequest(
     @field:NotBlank(message = "Senha é obrigatória")
     @field:Size(min = 6, message = "Senha deve ter no mínimo 6 caracteres")
     val password: String,
-    @field:NotNull(message = "realEstateAgencyId é obrigatório")
-    val realEstateAgencyId: UUID,
 )
