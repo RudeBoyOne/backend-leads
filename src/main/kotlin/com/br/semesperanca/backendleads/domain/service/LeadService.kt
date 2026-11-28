@@ -33,14 +33,16 @@ class LeadService(
     @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
     @Transactional
     fun create(request: CreateLeadRequest): LeadDTO {
-        val agency =
-            realEstateAgencyRepository
-                .findById(request.realEstateAgencyId)
-                .orElseThrow { NotFoundException("Imobiliária não encontrada") }
         val agent =
             request.realEstateAgentId?.let { agentId ->
                 realEstateAgentRepository.findById(agentId).orElseThrow { NotFoundException("Corretor não encontrado") }
             }
+        val agencyId = request.realEstateAgencyId ?: agent?.realEstateAgencyId
+            ?: throw IllegalArgumentException("Imobiliária não encontrada")
+        val agency =
+            realEstateAgencyRepository
+                .findById(agencyId)
+                .orElseThrow { NotFoundException("Imobiliária não encontrada") }
 
         val lead = leadMapper.toEntity(request, agency, agent)
 
