@@ -1,5 +1,6 @@
 package com.br.semesperanca.backendleads.domain.service
 
+import com.br.semesperanca.backendleads.application.mapper.PropertyMapper
 import com.br.semesperanca.backendleads.application.model.request.CreatePropertyRequest
 import com.br.semesperanca.backendleads.application.model.request.UpdatePropertyRequest
 import com.br.semesperanca.backendleads.application.model.response.PropertyResponse
@@ -22,37 +23,20 @@ import java.util.UUID
 class PropertyService(
     private val repository: PropertyRepository,
     private val branchOfficeRepository: BranchOfficeRepository,
+    private val propertyMapper: PropertyMapper,
 ) {
     @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
     @Transactional
     fun create(request: CreatePropertyRequest): PropertyResponse {
         val branchOffice = findBranchOfficeById(request.branchOfficeId)
-
-        val property =
-            Property(
-                realEstateAgencyId = branchOffice.realEstateAgency?.id,
-                branchOffice = branchOffice,
-                title = request.title,
-                description = request.description,
-                price = request.price,
-                propertyType = request.propertyType,
-                bedrooms = request.bedrooms,
-                bathrooms = request.bathrooms,
-                areaSqm = request.areaSqm,
-                address = request.address,
-                city = request.city,
-                state = request.state,
-                zipCode = request.zipCode,
-                status = request.status ?: "available",
-                active = true,
-            )
-
-        return toResponse(repository.save(property))
+        val property = propertyMapper.toEntity(request, branchOffice)
+        return propertyMapper.toResponse(repository.save(property))
     }
 
-    fun findById(id: UUID): PropertyResponse = toResponse(findPropertyById(id))
+    fun findById(id: UUID): PropertyResponse = propertyMapper.toResponse(findPropertyById(id))
 
-    fun searchByTitle(title: String): List<PropertyResponse> = repository.searchByTitle(title).map { toResponse(it) }
+    fun searchByTitle(title: String): List<PropertyResponse> =
+        repository.searchByTitle(title).map { propertyMapper.toResponse(it) }
 
     fun findAll(
         realEstateAgencyId: UUID?,
@@ -68,7 +52,7 @@ class PropertyService(
             .findAll(
                 buildSpec(realEstateAgencyId, active, status, propertyType, search, minPrice, maxPrice),
                 pageable,
-            ).map { toResponse(it) }
+            ).map { propertyMapper.toResponse(it) }
 
     @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
     @Transactional
@@ -77,20 +61,9 @@ class PropertyService(
         request: UpdatePropertyRequest,
     ): PropertyResponse {
         val property = findPropertyById(id)
-        property.title = request.title
-        property.description = request.description
-        property.price = request.price
-        property.propertyType = request.propertyType
-        property.bedrooms = request.bedrooms
-        property.bathrooms = request.bathrooms
-        property.areaSqm = request.areaSqm
-        property.address = request.address
-        property.city = request.city
-        property.state = request.state
-        property.zipCode = request.zipCode
-        property.status = request.status ?: "available"
-
-        return toResponse(repository.save(property))
+        val branchOffice = findBranchOfficeById(request.branchOfficeId)
+        val updated = propertyMapper.toEntity(request, property, branchOffice)
+        return propertyMapper.toResponse(repository.save(updated))
     }
 
     @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
@@ -98,7 +71,7 @@ class PropertyService(
     fun toggleActive(id: UUID): PropertyResponse {
         val property = findPropertyById(id)
         property.active = !(property.active ?: false)
-        return toResponse(repository.save(property))
+        return propertyMapper.toResponse(repository.save(property))
     }
 
     @PreAuthorize("hasRole('FULL_ADMIN')")
@@ -110,7 +83,8 @@ class PropertyService(
     private fun findBranchOfficeById(id: UUID): BranchOffice =
         branchOfficeRepository.findById(id).orElseThrow { NotFoundException("Filial não encontrada") }
 
-    private fun findPropertyById(id: UUID): Property = repository.findById(id).orElseThrow { NotFoundException("Imóvel não encontrado") }
+    private fun findPropertyById(id: UUID): Property =
+        repository.findById(id).orElseThrow { NotFoundException("Imóvel não encontrado") }
 
     private fun buildSpec(
         realEstateAgencyId: UUID?,
@@ -153,25 +127,4 @@ class PropertyService(
             }
             cb.and(*predicates.toTypedArray())
         }
-
-    private fun toResponse(property: Property): PropertyResponse =
-        PropertyResponse(
-            id = property.id!!,
-            realEstateAgencyId = property.realEstateAgencyId!!,
-            title = property.title!!,
-            description = property.description,
-            price = property.price,
-            propertyType = property.propertyType,
-            bedrooms = property.bedrooms,
-            bathrooms = property.bathrooms,
-            areaSqm = property.areaSqm,
-            address = property.address,
-            city = property.city,
-            state = property.state,
-            zipCode = property.zipCode,
-            status = property.status,
-            active = property.active ?: false,
-            createdAt = property.createdAt,
-            updatedAt = property.updatedAt,
-        )
 }

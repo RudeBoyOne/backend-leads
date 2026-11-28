@@ -49,7 +49,7 @@ class Lead(
     var active: Boolean = true,
     @Column(name = "score")
     var score: Int? = null,
-    @Column(name = "budget", precision = 12, scale = 2)
+    @Column(name = "budget")
     var budget: Double? = null,
     @Column(name = "timestamp", nullable = true)
     var timestamp: Instant? = null,

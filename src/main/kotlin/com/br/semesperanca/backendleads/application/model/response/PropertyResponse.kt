@@ -7,6 +7,7 @@ import java.util.UUID
 data class PropertyResponse(
     val id: UUID,
     val realEstateAgencyId: UUID,
+    val branchOfficeId: UUID?,
     val title: String,
     val description: String?,
     val price: BigDecimal?,
