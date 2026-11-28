@@ -35,7 +35,7 @@ class OAuth2LoginSecurityConfig(
     @Throws(Exception::class)
     fun oauth2FilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .securityMatcher("/oauth2/**", "/login/**", "/error")
+            .securityMatcher("/oauth2/**", "/login/oauth2/**", "/error")
             .authorizeHttpRequests { auth -> auth.anyRequest().permitAll() }
             .oauth2Login { oauth -> oauth.successHandler(oAuth2SuccessHandler) }
 
@@ -53,17 +53,17 @@ class OAuth2LoginSecurityConfig(
                 auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register")
+                    .requestMatchers(HttpMethod.POST, "/login", "/register")
                     .permitAll()
                     .requestMatchers("/actuator/health/**")
                     .permitAll()
                     .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/auth/register/full-admin")
+                    .requestMatchers(HttpMethod.POST, "/register/full-admin")
                     .hasRole("FULL_ADMIN")
                     .requestMatchers("/branch-owners/**")
                     .hasAnyRole("FULL_ADMIN", "ADMIN")
-                    .requestMatchers(HttpMethod.PATCH, "/auth/change-password")
+                    .requestMatchers(HttpMethod.PATCH, "/change-password")
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/real-estate-agencies/**")
                     .hasAnyRole("FULL_ADMIN", "ADMIN")
