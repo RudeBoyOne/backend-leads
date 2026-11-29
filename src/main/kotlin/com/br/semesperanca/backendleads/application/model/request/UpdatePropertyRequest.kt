@@ -4,9 +4,11 @@ import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
+import java.util.UUID
 
 data class UpdatePropertyRequest(
     @field:NotBlank(message = "title é obrigatório")
@@ -42,6 +44,9 @@ data class UpdatePropertyRequest(
 
     @field:Size(max = 10, message = "zipCode deve ter no máximo 10 caracteres")
     val zipCode: String?,
+
+    @field:NotNull(message = "branchOfficeId é obrigatório")
+    val branchOfficeId: UUID,
 
     @field:Pattern(
         regexp = "available|reserved|sold|rented|inactive",

@@ -1,15 +1,23 @@
 package com.br.semesperanca.backendleads.domain.service
 
+import com.br.semesperanca.backendleads.application.mapper.LeadMapper
 import com.br.semesperanca.backendleads.application.model.LeadReceivedNotificationDTO
+import com.br.semesperanca.backendleads.application.model.request.CreateLeadRequest
 import com.br.semesperanca.backendleads.configuration.MailProperties
 import com.br.semesperanca.backendleads.configuration.exception.NotFoundException
 import com.br.semesperanca.backendleads.domain.model.Lead
+import com.br.semesperanca.backendleads.domain.model.RealEstateAgency
+import com.br.semesperanca.backendleads.domain.model.user.RealEstateAgent
 import com.br.semesperanca.backendleads.domain.repository.LeadRepository
 import com.br.semesperanca.backendleads.domain.repository.RealEstateAgencyRepository
 import com.br.semesperanca.backendleads.domain.repository.user.RealEstateAgentRepository
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
@@ -22,6 +30,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.dao.IncorrectResultSizeDataAccessException
 import org.springframework.data.jpa.domain.Specification
 import java.util.Optional
+import java.util.UUID
 
 class LeadServiceTest {
     private val leadRepository = mock<LeadRepository>()
@@ -29,6 +38,7 @@ class LeadServiceTest {
     private val insightClient = mock<InsightClient>()
     private val realEstateAgentRepository = mock<RealEstateAgentRepository>()
     private val realEstateAgencyRepository = mock<RealEstateAgencyRepository>()
+    private val leadMapper = LeadMapper()
 
     private val mailProperties =
         MailProperties().apply {
@@ -44,6 +54,7 @@ class LeadServiceTest {
             insightClient,
             realEstateAgentRepository,
             realEstateAgencyRepository,
+            leadMapper,
         )
 
     private val dto =
@@ -127,5 +138,62 @@ class LeadServiceTest {
 
         verify(emailService).sendLeadReceived(eq(dto), any<String>())
         verify(insightClient, never()).createInsight(any())
+    }
+
+    @Test
+    fun `criacao de lead sem agencia usa a agencia do corretor`() {
+        val agencyId = UUID.randomUUID()
+        val agentId = UUID.randomUUID()
+        val agent =
+            RealEstateAgent(creci = "12345").apply {
+                id = agentId
+                realEstateAgencyId = agencyId
+            }
+        val agency = RealEstateAgency(id = agencyId, name = "Imobiliária")
+        val request = CreateLeadRequest(realEstateAgentId = agentId, name = "Ana")
+
+        whenever(realEstateAgentRepository.findById(agentId)).thenReturn(Optional.of(agent))
+        whenever(realEstateAgencyRepository.findById(agencyId)).thenReturn(Optional.of(agency))
+        whenever(leadRepository.save(any<Lead>())).thenAnswer { it.getArgument<Lead>(0) }
+
+        val response = service.create(request)
+
+        val captor = argumentCaptor<Lead>()
+        verify(leadRepository).save(captor.capture())
+        val saved = captor.firstValue
+        assertEquals(agencyId, saved.realEstateAgencyId)
+        assertSame(agent, saved.realEstateAgent)
+        assertEquals("new", saved.status)
+        assertTrue(saved.active)
+        assertEquals(agencyId, response.realEstateAgencyId)
+        assertEquals(agentId, response.realEstateAgentId)
+        verify(realEstateAgencyRepository).findById(agencyId)
+    }
+
+    @Test
+    fun `criacao de lead com agencia informada nao consulta corretor`() {
+        val agencyId = UUID.randomUUID()
+        val request = CreateLeadRequest(realEstateAgencyId = agencyId, name = "Ana")
+
+        whenever(realEstateAgencyRepository.findById(agencyId)).thenReturn(
+            Optional.of(RealEstateAgency(id = agencyId, name = "Imobiliária")),
+        )
+        whenever(leadRepository.save(any<Lead>())).thenAnswer { it.getArgument<Lead>(0) }
+
+        val response = service.create(request)
+
+        assertEquals(agencyId, response.realEstateAgencyId)
+        assertEquals(null, response.realEstateAgentId)
+        verifyNoInteractions(realEstateAgentRepository)
+    }
+
+    @Test
+    fun `criacao de lead sem agencia e sem corretor lanca IllegalArgumentException`() {
+        val request = CreateLeadRequest(name = "Ana")
+
+        assertThrows(IllegalArgumentException::class.java) { service.create(request) }
+
+        verifyNoInteractions(realEstateAgencyRepository)
+        verify(leadRepository, never()).save(any<Lead>())
     }
 }

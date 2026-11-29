@@ -1,5 +1,6 @@
 package com.br.semesperanca.backendleads.application.controller
 
+import com.br.semesperanca.backendleads.application.mapper.LeadMapper
 import com.br.semesperanca.backendleads.application.model.LeadDTO
 import com.br.semesperanca.backendleads.application.model.LeadReceivedNotificationDTO
 import com.br.semesperanca.backendleads.application.model.request.CreateLeadRequest
@@ -31,6 +32,7 @@ import java.util.UUID
 @Tag(name = "Leads", description = "Gerenciamento de leads")
 class LeadController(
     private val leadService: LeadService,
+    private val leadMapper: LeadMapper,
 ) {
     private val logger = LoggerFactory.getLogger(LeadController::class.java)
 
@@ -58,7 +60,7 @@ class LeadController(
         pageable: Pageable,
     ): ResponseEntity<Page<LeadDTO>> {
         val leads = leadService.findLeads(status, corretorId, origin, search, pageable)
-        return ResponseEntity.ok(leads.map { LeadDTO.fromLead(it) })
+        return ResponseEntity.ok(leads.map { leadMapper.toResponse(it) })
     }
 
     @PostMapping("/receive")
@@ -96,7 +98,7 @@ class LeadController(
 
         val dtos =
             leads.map {
-                LeadDTO.fromLead(it)
+                leadMapper.toResponse(it)
             }
         return ResponseEntity.ok(dtos)
     }

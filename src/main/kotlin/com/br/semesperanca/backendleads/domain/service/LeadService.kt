@@ -1,5 +1,6 @@
 package com.br.semesperanca.backendleads.domain.service
 
+import com.br.semesperanca.backendleads.application.mapper.LeadMapper
 import com.br.semesperanca.backendleads.application.model.LeadDTO
 import com.br.semesperanca.backendleads.application.model.LeadReceivedNotificationDTO
 import com.br.semesperanca.backendleads.application.model.request.CreateLeadRequest
@@ -27,42 +28,25 @@ class LeadService(
     private val insightClient: InsightClient,
     private val realEstateAgentRepository: RealEstateAgentRepository,
     private val realEstateAgencyRepository: RealEstateAgencyRepository,
+    private val leadMapper: LeadMapper,
 ) {
     @PreAuthorize("hasRole('FULL_ADMIN') or hasRole('ADMIN') or hasRole('MANAGER')")
     @Transactional
     fun create(request: CreateLeadRequest): LeadDTO {
-        val agency =
-            realEstateAgencyRepository
-                .findById(request.realEstateAgencyId)
-                .orElseThrow { NotFoundException("Imobiliária não encontrada") }
         val agent =
             request.realEstateAgentId?.let { agentId ->
                 realEstateAgentRepository.findById(agentId).orElseThrow { NotFoundException("Corretor não encontrado") }
             }
+        val agencyId = request.realEstateAgencyId ?: agent?.realEstateAgencyId
+            ?: throw IllegalArgumentException("Imobiliária não encontrada")
+        val agency =
+            realEstateAgencyRepository
+                .findById(agencyId)
+                .orElseThrow { NotFoundException("Imobiliária não encontrada") }
 
-        val lead =
-            Lead(
-                realEstateAgencyId = agency.id,
-                realEstateAgent = agent,
-                portalId = request.portalId,
-                funnelStageId = request.funnelStageId,
-                originLeadId = request.originLeadId,
-                originListingId = request.originListingId,
-                leadOrigin = request.leadOrigin,
-                clientListingId = request.clientListingId,
-                name = request.name,
-                email = request.email,
-                phoneNumber = request.phoneNumber,
-                message = request.message,
-                temperature = request.temperature,
-                transactionType = request.transactionType,
-                source = request.source,
-                status = request.status ?: "new",
-                active = true,
-                timestamp = Instant.now(),
-            )
+        val lead = leadMapper.toEntity(request, agency, agent)
 
-        return LeadDTO.fromLead(leadRepository.save(lead))
+        return leadMapper.toResponse(leadRepository.save(lead))
     }
 
     fun receiveLead(receivedNotificationDTO: LeadReceivedNotificationDTO) {
@@ -112,7 +96,7 @@ class LeadService(
             throw IllegalArgumentException("the id cant be none.")
         }
 
-        return LeadDTO.fromLead(
+        return leadMapper.toResponse(
             leadRepository
                 .findById(id)
                 .orElseThrow { NotFoundException("Lead não encontrado") },
@@ -154,6 +138,6 @@ class LeadService(
         request.funnelStageId?.let { lead.funnelStageId = it }
         lead.updatedAt = Instant.now()
 
-        return LeadDTO.fromLead(leadRepository.save(lead))
+        return leadMapper.toResponse(leadRepository.save(lead))
     }
 }

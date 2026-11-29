@@ -1,13 +1,12 @@
 package com.br.semesperanca.backendleads.application.model.request
 
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.util.UUID
 
 data class CreateLeadRequest(
-    @field:NotNull(message = "realEstateAgencyId é obrigatório")
-    val realEstateAgencyId: UUID,
+    val realEstateAgencyId: UUID? = null,
     val realEstateAgentId: UUID? = null,
     val portalId: UUID? = null,
     val funnelStageId: UUID? = null,
@@ -25,4 +24,8 @@ data class CreateLeadRequest(
     val transactionType: String? = null,
     val source: String? = null,
     val status: String? = "new",
-)
+) {
+    @get:AssertTrue(message = "Informe a imobiliária ou o corretor")
+    val hasAgencyOrAgent: Boolean
+        get() = realEstateAgencyId != null || realEstateAgentId != null
+}
