@@ -1,66 +1,196 @@
 # Gerenciador de Leads Imobiliários
 
-- Link do Repositório Backend: <https://github.com/RudeBoyOne/backend-leads>
-- Link do Repositório Frontend: <https://github.com/RudeBoyOne/frontend-leads>
+API REST para centralizar a operação comercial de imobiliárias: captação de leads, distribuição para corretores, acompanhamento do funil de vendas, gestão de imóveis, equipes, filiais e monitoramento IoT de imóveis.
 
-Nossa aplicação tem como objetivo servir para empresas do ramo imobiliário, uma aplicação que forneça a possibilidade de uma centralização de serviços internos, como: receber leads dos portais de imóveis, distribui-los para os corretores responsáveis, fazer o atendimento e acompanhamento do processo de vendas, gerar insights e relatórios e gerenciamento de equipes.
+- Repositório backend: <https://github.com/RudeBoyOne/backend-leads>
+- Repositório frontend: <https://github.com/RudeBoyOne/frontend-leads>
 
-## Tecnologias utilizadas
+## Nome do projeto
 
-- Kotlin 2.3.21
-- JVM 25
+Gerenciador de Leads Imobiliários (`backend-leads`).
+
+## Nome completo dos integrantes
+
+| Integrante | Entidades principais |
+| --- | --- |
+| Allan Chagas | `PropertySensor`, `SensorMetric` |
+| Gabriel Alves | `Property`, `Lead` |
+| Lucas Ferreira Nogueira | `RealEstateAgency`, `BranchOffice` |
+| Rafael Mateus | `Team`, `Activity` |
+| Ygor Lopes Miranda dos Santos | `Role`, `User` |
+
+---
+
+## Tema escolhido
+
+CRM imobiliário com gestão de leads, corretores, imóveis e sensores IoT.
+
+## Descrição do problema resolvido
+
+Imobiliárias recebem leads de portais diferentes, distribuem esses contatos manualmente e perdem o histórico do atendimento. O sistema centraliza a entrada e a distribuição dos leads, registra as interações, organiza equipes e filiais, acompanha o funil de vendas e gera dados para relatórios e insights. Também integra sensores IoT para monitorar temperatura, umidade, luminosidade e bateria dos dispositivos instalados nos imóveis.
+
+---
+
+## Lista de entidades implementadas
+
+| Entidade | Descrição |
+| --- | --- |
+| `RealEstateAgency` | Imobiliária, com CNPJ, contato e status |
+| `BranchOffice` | Filial vinculada a uma imobiliária e a um proprietário |
+| `User` | Usuário base da herança `JOINED` |
+| `RealEstateAgent` | Corretor, com CRECI e vínculo com filial |
+| `Manager` | Gerente de equipe |
+| `BranchOwner` | Proprietário de filial |
+| `Role` | Perfil de acesso e nível hierárquico |
+| `Team` | Equipe comercial, com meta e limite de corretores |
+| `TeamAgent` | Vínculo entre equipe e corretor |
+| `Lead` | Lead captado, com origem, portal, etapa do funil e corretor responsável |
+| `Property` | Imóvel, com preço, tipo, quartos, banheiros e endereço |
+| `Activity` | Atividade/compromisso vinculado a lead e imóvel |
+| `PropertySensor` | Sensor IoT instalado em um imóvel |
+| `SensorMetric` | Leitura individual de temperatura, umidade, luminosidade e bateria |
+| `SensorMetricHourly` | Agregação horária das leituras dos sensores |
+
+As chaves compostas `TeamAgentId` e `SensorMetricHourlyId` também estão implementadas.
+
+> `Plan`, `Subscription`, `Portal`, `FunnelStage` e `LeadInteraction` existem como tabelas criadas pelo Flyway, mas não possuem entidade JPA dedicada nesta versão.
+
+---
+
+## Tecnologias
+
+- Kotlin 2.3.21 / JVM 25
 - Spring Boot 4.1.1
-- Spring Web
-- Spring Data JPA
-- Spring Security
-- Spring Validation
+- Spring Web MVC, Spring Data JPA, Spring Security, Bean Validation
+- JWT (JJWT) e OAuth2 Google
 - PostgreSQL 16
 - Flyway
+- MQTT (HiveMQ Client) para integração IoT
+- Springdoc OpenAPI/Swagger
 - Gradle Wrapper
 - Docker e Docker Compose
+- JUnit 5, Mockito Kotlin, Testcontainers e JaCoCo
 
 ---
 
-### Integrantes e entidades
+## Instruções para execução
 
-| Integrante | Entidade 1 | Entidade 2 |
-| --- | --- | --- |
-| Allan Chagas | PropertySensor | SensorMetric |
-| Gabriel Alves | Property | Lead |
-| Lucas Ferreira | RealStateAgency | BranchOffice |
-| Rafael Mateus | Team | Activity |
-| Ygor Lopes | Role | User |
+### Pré-requisitos
 
----
+- JDK 25
+- Docker e Docker Compose
+- Gradle não é necessário: use o wrapper `./gradlew`
 
-## Rodando o projeto
-
-São necessários o **JDK 25** e o **Docker** com Docker Compose. Gradle não precisa ser instalado: o
-wrapper (`./gradlew`) resolve a versão sozinho.
-
-O compose depende de uma rede externa chamada `lead-network`, criada uma única vez:
+### Com Docker Compose
 
 ```bash
+cp .env.example .env
+# Edite o .env com os valores locais
+
 docker network create lead-network
-docker compose up -d
+docker compose up -d --build
 ```
 
-O PostgreSQL e a aplicação sobem juntos, e a aplicação responde em `:8080`.
+A aplicação sobe em `http://localhost:8080` e o PostgreSQL em `localhost:5432`.
 
-Quem já tiver um PostgreSQL acessível em `localhost:5432` pode rodar sem o Docker:
+### Sem Docker
+
+Com um PostgreSQL acessível em `localhost:5432`:
 
 ```bash
+cp .env.example .env
+set -a; source .env; set +a
+export DB_URL=localhost:5432
 ./gradlew bootRun
 ```
+
+### Testes
+
+```bash
+./gradlew test
+./gradlew check   # testes + verificação de cobertura mínima de 90%
+```
+
+### Documentação da API
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Health check: `http://localhost:8080/actuator/health`
+
+---
+
+## Variáveis de ambiente necessárias
+
+Copie `.env.example` para `.env` e ajuste os valores.
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `DB_URL` | Sim | Host e porta do PostgreSQL. Ex.: `postgres:5432` no Compose ou `localhost:5432` local |
+| `DB_NAME` | Sim | Nome do banco |
+| `DB_USER` | Sim | Usuário do banco |
+| `DB_PASSWORD` | Sim | Senha do banco |
+| `MAIL_USERNAME` | Sim | Usuário SMTP |
+| `MAIL_PASSWORD` | Sim | Senha SMTP |
+| `JWT_SECRET` | Sim | Chave HMAC-SHA256 com no mínimo 32 bytes |
+| `GOOGLE_CLIENT_ID` | Sim | Client ID do OAuth2 Google |
+| `GOOGLE_CLIENT_SECRET` | Sim | Client Secret do OAuth2 Google |
+| `OAUTH2_ISSUER_URI` | Sim | Emissor OAuth2. Ex.: `https://accounts.google.com` |
+| `JWT_ISSUER` | Não | Emissor dos tokens locais. Padrão: `http://backend-leads.local` |
+| `FRONTEND_URL` | Não | URL de retorno após login Google. Padrão: `http://localhost:3000` |
+| `MQTT_ENABLED` | Não | Habilita a integração MQTT. Padrão: `true` |
+| `MQTT_BROKER_HOST` | Não | Host do broker MQTT. Padrão: `localhost` |
+| `MQTT_BROKER_PORT` | Não | Porta do broker MQTT. Padrão: `9001` |
+| `MQTT_SERVER_PATH` | Não | Caminho WebSocket do broker. Padrão: `/mqtt` |
+| `MQTT_TOPIC` | Não | Tópico das métricas. Padrão: `100esperanca/metrics/#` |
+| `MQTT_CLIENT_ID` | Não | Client ID MQTT. Padrão: `backend-leads` |
+| `MQTT_USERNAME` | Não | Usuário do broker MQTT |
+| `MQTT_PASSWORD` | Não | Senha do broker MQTT |
+| `MQTT_QOS` | Não | QoS das mensagens. Padrão: `1` |
+
+---
+
+## Exemplos de usuários/senhas para teste
+
+Usuário semeado pela migration `V017__seed_system_agency_and_admins.sql`:
+
+| E-mail | Senha | Perfil |
+| --- | --- | --- |
+| `admin@semesperanca.com.br` | `admin123` | `FULL_ADMIN` |
+
+Login:
+
+```bash
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@semesperanca.com.br","password":"admin123"}'
+```
+
+A resposta contém o token JWT para uso no header `Authorization: Bearer <token>`.
+
+Também é possível criar usuários comuns pelo endpoint `POST /auth/register`, informando `name`, `email`, `password` e `realEstateAgencyId`.
+
+---
+
+## Divisão de responsabilidades por integrante
+
+| Integrante | Responsabilidades |
+| --- | --- |
+| Allan Chagas | Entidades `PropertySensor`, `SensorMetric` e `SensorMetricHourly`; integração MQTT/IoT; migrations das tabelas de sensores |
+| Gabriel Alves | Entidades `Property` e `Lead`; CRUD, DTOs, mappers, buscas por título e regras de inferência de imobiliária pelo corretor |
+| Lucas Ferreira Nogueira | Entidades `RealEstateAgency` e `BranchOffice`; base do projeto, CRUDs, controllers e services, autenticação com Spring Security/JWT, testes e cobertura |
+| Rafael Mateus | Entidades `Team` e `Activity`; `TeamAgent`, CRUD, DTOs, mappers, repositórios com JPQL e migrations de equipes/atividades |
+| Ygor Lopes Miranda dos Santos | Entidades `Role` e `User`; subtipos de usuário, autenticação JWT/OAuth2 Google, e-mail, logging, Swagger e testes |
 
 ---
 
 ## Organização do código
 
-O código vive em `src/main/kotlin`, sob o pacote `com.br.semesperanca.backendleads`, em quatro
-camadas:
-```
-application/   controllers REST e DTOs (data classes)
+O código está em `src/main/kotlin`, sob o pacote `com.br.semesperanca.backendleads`:
+
+```text
+application/   controllers REST, DTOs e mappers
 domain/        entidades JPA, repositories e services
-configuration/ segurança, tratamento de exceções, e-mail, Swagger, async
+configuration/ segurança, exceções, e-mail, Swagger, async e logging
 ```
+
+As migrations do banco ficam em `src/main/resources/db/migration`.
