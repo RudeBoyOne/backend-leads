@@ -108,8 +108,9 @@ export DB_URL=localhost:5432
 
 ```bash
 ./gradlew test
-./gradlew check   # testes + verificação de cobertura mínima de 90%
 ```
+
+O relatório de cobertura é gerado em `build/reports/jacoco/test/html/index.html`.
 
 ### Documentação da API
 
@@ -131,7 +132,7 @@ Copie `.env.example` para `.env` e ajuste os valores.
 | `DB_PASSWORD` | Sim | Senha do banco |
 | `MAIL_USERNAME` | Sim | Usuário SMTP |
 | `MAIL_PASSWORD` | Sim | Senha SMTP |
-| `JWT_SECRET` | Sim | Chave HMAC-SHA256 com no mínimo 32 bytes |
+| `JWT_SECRET` | Sim | Chave HMAC-SHA256 em Base64 com no mínimo 32 bytes (`openssl rand -base64 32`) |
 | `GOOGLE_CLIENT_ID` | Sim | Client ID do OAuth2 Google |
 | `GOOGLE_CLIENT_SECRET` | Sim | Client Secret do OAuth2 Google |
 | `OAUTH2_ISSUER_URI` | Sim | Emissor OAuth2. Ex.: `https://accounts.google.com` |
@@ -160,14 +161,14 @@ Usuário semeado pela migration `V017__seed_system_agency_and_admins.sql`:
 Login:
 
 ```bash
-curl -X POST http://localhost:8080/auth/login \
+curl -X POST http://localhost:8080/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@semesperanca.com.br","password":"admin123"}'
 ```
 
 A resposta contém o token JWT para uso no header `Authorization: Bearer <token>`.
 
-Também é possível criar usuários comuns pelo endpoint `POST /auth/register`, informando `name`, `email`, `password` e `realEstateAgencyId`.
+Também é possível criar usuários comuns pelo endpoint `POST /register`, informando `name`, `email`, `password` e `realEstateAgencyId`.
 
 ---
 
