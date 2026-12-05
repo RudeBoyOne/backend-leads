@@ -4,6 +4,7 @@ API REST para centralizar a operação comercial de imobiliárias: captação de
 
 - Repositório backend: <https://github.com/RudeBoyOne/backend-leads>
 - Repositório frontend: <https://github.com/RudeBoyOne/frontend-leads>
+- Link vídeo: [](https://youtu.be/i5pKlFMzwcE?is=PjC3ThHCgRPY072k)
 
 ## Nome do projeto
 
